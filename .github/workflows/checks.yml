@@ -31,7 +31,6 @@ jobs:
       - name: Validate production build documented in AGENTS.md
         run: npm run build:cloudflare
       - run: node scripts/bundle-budget.mjs
-      - run: npm audit --audit-level=moderate
       - uses: actions/upload-artifact@v7
         with:
           name: app-quality
@@ -40,9 +39,24 @@ jobs:
             reports/bundle.html
             reports/duplicates/
 
-  qa:
+  # One job per browser engine; the `qa` job below is the required check.
+  qa-browser:
+    name: qa (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: chromium
+            browser: chromium
+            projects: --project=chromium --project=mobile
+          - shard: firefox
+            browser: firefox
+            projects: --project=firefox
+          - shard: webkit
+            browser: webkit
+            projects: --project=webkit --project=iphone --project=ipad
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -50,12 +64,28 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: scripts/install-playwright.sh chromium firefox webkit
-      - run: npm run test:qa
+      - id: playwright
+        run: echo "version=$(npx --no-install playwright --version | cut -d" " -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ steps.playwright.outputs.version }}
+      - run: scripts/install-playwright.sh ${{ matrix.browser }}
+      - run: npm run test:qa -- ${{ matrix.projects }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: browser-qa
+          name: browser-qa-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
+
+  qa:
+    if: always()
+    needs: qa-browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          RESULT: ${{ needs.qa-browser.result }}
+        run: test "$RESULT" = success

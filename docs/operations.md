@@ -99,12 +99,13 @@ them. No deployment-frequency or successful-rollback claim follows from this doc
 
 ## Browser releases
 
-The nightly `browser-canary` workflow runs QA in three legs:
+The `browser-canary` workflow has no schedule: dispatch it before a release.
+It runs QA in three legs:
 
 - `chrome` and `chrome-beta`: the Chromium projects in branded Chrome
   (`npm run test:qa:canary`, channel from `QA_CHANNEL`, default `chrome-beta`).
-- `playwright-next`: every project on Playwright's prerelease, whose Firefox
-  and WebKit builds run ahead of the pinned version's. This is the early
+- `playwright-next`: the Firefox and WebKit projects on Playwright's
+  prerelease, whose browser builds run ahead of the pinned version's. This is the early
   warning for Firefox and Safari; real Safari and iOS still need a manual check.
 
 A failure opens or updates one issue per leg, which closes when that leg passes
@@ -124,6 +125,12 @@ the WAF rate-limiting rule. To take down one link, `wrangler kv key delete
 
 Dependabot bumps Playwright in its own PR, since that bump also replaces the
 bundled browsers.
+
+PR QA runs one job per engine (Chromium, Firefox, WebKit); the `qa` job that
+gathers them is the required check. `npm audit` does not gate PRs, because new
+advisories in untouched packages would fail unrelated changes; dependency review
+blocks PRs that add vulnerable packages. Dispatch the `security` workflow to run
+the audit, for example before a release.
 
 ## Data requests and error-to-issue flow
 

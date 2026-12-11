@@ -14,7 +14,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # `checks` already validates the app; rebuild the container only when its
+  # setup inputs change. A skipped `smoke` still satisfies the required check.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      setup: ${{ steps.diff.outputs.setup }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          pattern='^(\.devcontainer/|\.githooks/|package(-lock)?\.json$|scripts/(setup|install-playwright)\.sh$|wrangler\.|\.github/workflows/devcontainer\.yml$)'
+          if [ "$EVENT" = workflow_dispatch ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null ||
+            git diff --name-only "$BASE" HEAD | grep -Eq "$pattern"; then
+            echo setup=true >> "$GITHUB_OUTPUT"
+          else
+            echo setup=false >> "$GITHUB_OUTPUT"
+          fi
+
   smoke:
+    needs: changes
+    if: needs.changes.outputs.setup == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

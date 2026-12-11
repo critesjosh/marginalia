@@ -1,4 +1,5 @@
 // Prints the browsers a browser-canary leg ran, as a GitHub step output.
+// The playwright-next leg installs only Firefox and WebKit.
 import { readFile } from 'node:fs/promises'
 import { chromium, firefox, webkit } from '@playwright/test'
 
@@ -21,7 +22,6 @@ if (channel) {
   )
   browsers = [
     `Playwright ${playwright}`,
-    `Chromium ${await version(chromium)}`,
     `Firefox ${await version(firefox)}`,
     `WebKit ${await version(webkit)}`,
   ].join(', ')

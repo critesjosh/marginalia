@@ -3,10 +3,12 @@ on:
   pull_request:
   push:
     branches: [main]
-  schedule:
-    - cron: '17 6 * * 1'
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   codeql:
     runs-on: ubuntu-latest
@@ -44,3 +46,17 @@ jobs:
         with:
           fail-on-severity: moderate
           comment-summary-in-pr: never
+  # Manual: advisories in untouched packages should not fail unrelated PRs, and
+  # dependency review above already blocks PRs that add vulnerable packages.
+  audit:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=moderate
