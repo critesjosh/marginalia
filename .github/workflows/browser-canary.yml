@@ -1,10 +1,8 @@
 name: browser-canary
 
-# Nightly QA in browsers ahead of the pinned Playwright's, so a failure here is
-# time to fix or report before users update.
+# Manual QA in browsers ahead of the pinned Playwright's, so a failure here is
+# time to fix or report before users update. Run it before a release.
 on:
-  schedule:
-    - cron: '23 7 * * *'
   workflow_dispatch:
 
 permissions:
@@ -31,10 +29,11 @@ jobs:
             channel: chrome-beta
             browsers: chrome-beta
             qa: test:qa:canary
-          # Playwright's prerelease bundles newer Firefox and WebKit builds.
+          # Playwright's prerelease bundles newer Firefox and WebKit builds;
+          # the Chrome legs cover Chromium.
           - leg: playwright-next
-            browsers: chromium firefox webkit
-            qa: test:qa
+            browsers: firefox webkit
+            qa: test:qa -- --project=firefox --project=webkit --project=iphone --project=ipad
     env:
       LEG: ${{ matrix.leg }}
       QA_CHANNEL: ${{ matrix.channel }}

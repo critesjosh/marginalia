@@ -8,13 +8,12 @@ gh --version
 test "$(git config --get core.hooksPath)" = ".githooks"
 test -x .githooks/pre-commit
 
+# The checks workflow runs quality, docs, bundle and cross-browser gates; this
+# confirms the container can test, build and drive a browser.
 npm run check
-npm run quality
-npm run docs:check
 npm run build:cloudflare
-node scripts/bundle-budget.mjs
 
 # Playwright launches Vite, renders a seeded book, reopens it, and checks
 # the unconfigured relay. Its fixtures block hosted service requests.
-npm run test:qa
+npm run test:qa -- --project=chromium --project=mobile
 printf '%s\n' "Devcontainer setup, validation, build, and reader smoke checks passed."

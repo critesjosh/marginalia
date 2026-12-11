@@ -21,7 +21,8 @@ Browser installation may use the image's passwordless sudo inside the container;
 it does not install packages on the host.
 
 The smoke check verifies runtime versions and the installed hook before running
-repository checks, the production build, bundle budgets, and desktop/mobile reader QA. The browser opens seeded Moby Dick,
+`npm run check`, the production build, and desktop/mobile Chromium reader QA.
+The `checks` workflow covers quality, docs, bundle budgets, and other browsers. The browser opens seeded Moby Dick,
 jumps to Chapter 1 and reloads it; it also checks the unconfigured relay's safe
 503 response. Tests use synthetic services, not paid inference.
 
@@ -29,8 +30,11 @@ Use a fresh clone without populated environment files for this check. The
 workspace is mounted into the container; do not add credentials or private books
 to a smoke-test checkout. No GitHub login is required inside the container.
 
-`.github/workflows/devcontainer.yml` repeats both commands on pushes and PRs and
-retains quality/browser reports. It does not skip lifecycle commands or repair
+`.github/workflows/devcontainer.yml` repeats both commands on manual dispatch and
+on pushes and PRs that change setup inputs (`.devcontainer/`, `.githooks/`,
+package files, setup scripts, Wrangler config), and retains quality/browser
+reports. On other changes the `smoke` job is skipped, which still satisfies the
+required check. It does not skip lifecycle commands or repair
 the environment before validation. A failure in setup or any check fails the job.
 
 To start the reader for manual use after setup:
